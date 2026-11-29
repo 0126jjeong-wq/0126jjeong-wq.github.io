@@ -22,7 +22,8 @@ Deno.serve(async req => {
     if (!record || record.restored_at || new Date(record.blocked_until).getTime() <= Date.now()) {
       return json({ ok: false, error: "복구 기간이 끝났거나 복구할 탈퇴 신청이 없습니다. 다시 가입해 주세요." }, 409);
     }
-    const { error: restoreError } = await db.from("account_deletion_audit").update({ restored_at: new Date().toISOString() }).eq("id", record.id);
+    const { error: restoreError } = await db.from("account_deletion_audit")
+      .update({ restored_at: new Date().toISOString() }).eq("id", record.id).is("restored_at", null);
     if (restoreError) throw restoreError;
     return json({ ok: true });
   } catch (error) {

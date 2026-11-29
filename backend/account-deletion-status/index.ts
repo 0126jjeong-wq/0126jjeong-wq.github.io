@@ -29,16 +29,28 @@ Deno.serve(async req => {
       return json({ ok: true, expired: true });
     }
 
-    // Compatibility with deletion requests made before recoverable deletion was added.
     const email = String(data.user.email || "").trim().toLowerCase();
-    if (email) {
+    const verified = Boolean(data.user.email_confirmed_at);
+    if (email && verified) {
       const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email));
       const identityHash = [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-      const { data: legacy, error: legacyError } = await db.from("account_deletion_audit")
-        .select("blocked_until").eq("identity_hash", identityHash).gt("blocked_until", new Date().toISOString())
-        .is("user_id", null).order("blocked_until", { ascending: false }).limit(1).maybeSingle();
-      if (legacyError) throw legacyError;
-      if (legacy) return json({ ok: true, pending: true, recoverable: false, expires_at: legacy.blocked_until });
+      const { data: matching, error: matchingError } = await db.from("account_deletion_audit")
+        .select("user_id,blocked_until,restored_at").eq("identity_hash", identityHash).is("restored_at", null)
+        .gt("blocked_until", new Date().toISOString()).order("deleted_at", { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
+      if (matchingError) throw matchingError;
+      if (matching) return json({ ok: true, pending: true, recoverable: Boolean(matching.user_id), expires_at: matching.blocked_until });
+
+      const { data: expired, error: expiredError } = await db.from("account_deletion_audit")
+        .select("id,user_id,blocked_until").eq("identity_hash", identityHash).is("restored_at", null)
+        .lte("blocked_until", new Date().toISOString()).order("deleted_at", { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
+      if (expiredError) throw expiredError;
+      if (expired) {
+        if (expired.user_id) {
+          const { error: deleteError } = await db.auth.admin.deleteUser(expired.user_id);
+          if (deleteError && !String(deleteError.message || "").toLowerCase().includes("not found")) throw deleteError;
+        }
+        return json({ ok: true, expired: true });
+      }
     }
     return json({ ok: true, pending: false });
   } catch (error) {

@@ -25,12 +25,17 @@ Deno.serve(async req => {
     const db = createClient(url, service);
     const deletedAt = new Date().toISOString();
     const blockedUntil = new Date(Date.now() + 30 * 86400000).toISOString();
+    const { data: profile, error: profileError } = await db.from("member_profiles")
+      .select("full_name,phone_number,birth_date,nickname,created_at,signup_source")
+      .eq("user_id", data.user.id).maybeSingle();
+    if (profileError) throw profileError;
     const { error: auditError } = await db.from("account_deletion_audit").upsert({
       user_id: data.user.id,
       identity_hash: identityHash,
       deleted_at: deletedAt,
       restored_at: null,
       blocked_until: blockedUntil,
+      profile_snapshot: profile || null,
     }, { onConflict: "user_id" });
     if (auditError) throw auditError;
     return json({ ok: true, recover_until: blockedUntil });
