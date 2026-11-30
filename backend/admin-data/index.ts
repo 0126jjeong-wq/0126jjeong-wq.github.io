@@ -124,7 +124,7 @@ Deno.serve(async(req:Request)=>{
         if(auditError)throw auditError;
         const ids=[...new Set((auditRows||[]).map((row:any)=>row.user_id).filter(Boolean))];
         const profileRows:any[]=[];
-        for(let offset=0;offset<ids.length;offset+=500){const {data,error}=await admin.from("member_profiles").select("user_id,full_name,phone_number,nickname").in("user_id",ids.slice(offset,offset+500));if(error)throw error;profileRows.push(...(data||[]));}
+        for(let offset=0;offset<ids.length;offset+=500){const {data,error}=await admin.from("member_profiles").select("user_id,full_name,phone_number,birth_date,nickname").in("user_id",ids.slice(offset,offset+500));if(error)throw error;profileRows.push(...(data||[]));}
         const profileById=new Map(profileRows.map((row:any)=>[String(row.user_id),row]));
         const now=Date.now();
         const deletedMembers=(auditRows||[]).map((row:any)=>{const profile=profileById.get(String(row.user_id||""))||row.profile_snapshot||{};const deletedAt=row.deleted_at||row.created_at;const elapsed=Math.max(0,Math.floor((now-new Date(deletedAt).getTime())/86400000));const remaining=Math.max(0,Math.ceil((new Date(row.blocked_until).getTime()-now)/86400000));return{full_name:profile.full_name||null,birth_date:profile.birth_date||null,phone_number:profile.phone_number||null,nickname:profile.nickname||null,deleted_at:deletedAt,elapsed_days:elapsed,days_remaining:remaining,recoverable:remaining>0,identity_retained:Boolean(profile.full_name||profile.phone_number||profile.nickname)}});
