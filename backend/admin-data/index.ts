@@ -215,7 +215,11 @@ Deno.serve(async(req:Request)=>{
       const {data:analytics,error:analyticsError}=await admin.rpc("get_admin_engagement_analytics");
       if(inboxError||restaurantError||requestError||draftError||inquiryError||analyticsError)throw inboxError||restaurantError||requestError||draftError||inquiryError||analyticsError;
       const [safeRestaurants,safeDrafts]=await Promise.all([signRestaurantImages(admin,restaurants||[]),signDraftImages(admin,drafts||[])]);
-      return json({ok:true,user:{email},kakao_configured:Boolean(Deno.env.get("KAKAO_REST_API_KEY")),inbox:inbox||[],restaurants:safeRestaurants,requests:requests||[],inquiries:inquiries||[],drafts:safeDrafts,analytics:analytics||{}});
+      const inquiryIds=(inquiries||[]).map(item=>item.id);
+      const {data:inquiryMessages,error:inquiryMessagesError}=inquiryIds.length?await admin.from("one_to_one_inquiry_messages").select("id,inquiry_id,sender,message,created_at").in("inquiry_id",inquiryIds).order("created_at"): {data:[],error:null};
+      if(inquiryMessagesError)throw inquiryMessagesError;
+      const inquiryThreads=(inquiries||[]).map(item=>({...item,messages:(inquiryMessages||[]).filter(message=>message.inquiry_id===item.id)}));
+      return json({ok:true,user:{email},kakao_configured:Boolean(Deno.env.get("KAKAO_REST_API_KEY")),inbox:inbox||[],restaurants:safeRestaurants,requests:requests||[],inquiries:inquiryThreads,drafts:safeDrafts,analytics:analytics||{}});
     }
 
     const body=await req.json(),action=text(body?.action,80);
@@ -374,6 +378,8 @@ Deno.serve(async(req:Request)=>{
     if(action==="reply_inquiry"){
       const id=Number(body?.id),reply=text(body?.reply,5000);
       if(!Number.isSafeInteger(id)||id<1||reply.length<1)return json({ok:false,error:"문의와 답변 내용을 확인해주세요."},400);
+      const {error:messageError}=await admin.from("one_to_one_inquiry_messages").insert({inquiry_id:id,sender:"admin",message:reply});
+      if(messageError)throw messageError;
       const {data,error}=await admin.from("one_to_one_inquiries").update({admin_reply:reply,status:"answered",replied_at:new Date().toISOString()}).eq("id",id).select("id,status,admin_reply,replied_at").single();
       if(error)throw error;
       return json({ok:true,inquiry:data});
