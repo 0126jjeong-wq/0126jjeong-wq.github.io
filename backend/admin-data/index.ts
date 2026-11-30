@@ -119,6 +119,17 @@ Deno.serve(async(req:Request)=>{
   try{
     if(req.method==="GET"){
       const params=new URL(req.url).searchParams;
+      if(params.get("deleted_members")==="1"){
+        const {data:auditRows,error:auditError}=await admin.from("account_deletion_audit").select("id,user_id,deleted_at,created_at,blocked_until,restored_at,profile_snapshot").is("restored_at",null).order("deleted_at",{ascending:false,nullsFirst:false}).limit(5000);
+        if(auditError)throw auditError;
+        const ids=[...new Set((auditRows||[]).map((row:any)=>row.user_id).filter(Boolean))];
+        const profileRows:any[]=[];
+        for(let offset=0;offset<ids.length;offset+=500){const {data,error}=await admin.from("member_profiles").select("user_id,full_name,phone_number,birth_date,nickname").in("user_id",ids.slice(offset,offset+500));if(error)throw error;profileRows.push(...(data||[]));}
+        const profileById=new Map(profileRows.map((row:any)=>[String(row.user_id),row]));
+        const now=Date.now();
+        const deletedMembers=(auditRows||[]).map((row:any)=>{const profile=profileById.get(String(row.user_id||""))||row.profile_snapshot||{};const deletedAt=row.deleted_at||row.created_at;const elapsed=Math.max(0,Math.floor((now-new Date(deletedAt).getTime())/86400000));const remaining=Math.max(0,Math.ceil((new Date(row.blocked_until).getTime()-now)/86400000));return{full_name:profile.full_name||null,birth_date:profile.birth_date||null,phone_number:profile.phone_number||null,nickname:profile.nickname||null,deleted_at:deletedAt,elapsed_days:elapsed,days_remaining:remaining,recoverable:remaining>0,identity_retained:Boolean(profile.full_name||profile.phone_number||profile.nickname)}});
+        return json({ok:true,deleted_members:deletedMembers,total:deletedMembers.length});
+      }
       if(params.get("member_saves")==="1"){
         const allRows:any[]=[];
         for(let offset=0;;offset+=1000){
@@ -139,8 +150,10 @@ Deno.serve(async(req:Request)=>{
         for(let offset=0;offset<placeIds.length;offset+=100){const {data,error}=await admin.from("restaurants").select("id,name,creator_handle,view_count").in("id",placeIds.slice(offset,offset+100));if(error)throw error;placeRestaurantRows.push(...(data||[]));}
         const byCode=(rows:any[],field:string)=>{const result=new Map<string,any>();for(const row of rows){const key=shortcode(row[field]);if(key)result.set(key,row)}return result};
         const inboxByCode=byCode(inboxRows,"source_url"),restaurantByCode=byCode(restaurantRows,"instagram_url"),signalByCode=byCode(signalRows,"permalink"),placeRestaurantById=new Map(placeRestaurantRows.map(row=>[String(row.id),row]));
-        const memberSaves=[...groups.entries()].map(([code,item])=>{const inboxItem=inboxByCode.get(code),restaurant=restaurantByCode.get(code)||placeRestaurantById.get(String(item.place?.id||"")),signal=signalByCode.get(code),views=[signal?.view_count,inboxItem?.view_count,restaurant?.view_count].filter(value=>value!==null&&value!==undefined&&value!=="").map(Number).filter(value=>Number.isSafeInteger(value)&&value>=0);return{url:item.url,restaurant_name:restaurant?.name||inboxItem?.restaurant_name||inboxItem?.submitted_name||item.place?.name||"매장 연결 필요",creator_handle:restaurant?.creator_handle||signal?.creator_handle||inboxItem?.creator_handle||null,view_count:views.length?Math.max(...views):null,saved_count:item.savedCount,app_saved_count:item.appUserIds.size,web_saved_count:item.webUserIds.size,unknown_saved_count:item.unknownUserIds.size,last_saved_at:item.lastSavedAt,has_place:Boolean(restaurant||inboxItem||item.place)}}).sort((a,b)=>b.saved_count-a.saved_count||String(b.last_saved_at||"").localeCompare(String(a.last_saved_at||"")));
-        return json({ok:true,member_saves:memberSaves,total:memberSaves.length});
+        const memberSaves=[...groups.entries()].map(([code,item])=>{const inboxItem=inboxByCode.get(code),restaurant=restaurantByCode.get(code)||placeRestaurantById.get(String(item.place?.id||"")),signal=signalByCode.get(code),views=[signal?.view_count,inboxItem?.view_count,restaurant?.view_count].filter(value=>value!==null&&value!==undefined&&value!=="").map(Number).filter(value=>Number.isSafeInteger(value)&&value>=0);return{url:item.url,place_id:item.place?.id||restaurant?.id||null,place_name:restaurant?.name||inboxItem?.restaurant_name||inboxItem?.submitted_name||item.place?.name||"매장 연결 필요",place_key:String(item.place?.id||restaurant?.id||[item.place?.name||restaurant?.name||inboxItem?.restaurant_name||inboxItem?.submitted_name||"",item.place?.latitude??"",item.place?.longitude??""].join("|")).toLowerCase(),restaurant_name:restaurant?.name||inboxItem?.restaurant_name||inboxItem?.submitted_name||item.place?.name||"매장 연결 필요",creator_handle:restaurant?.creator_handle||signal?.creator_handle||inboxItem?.creator_handle||null,view_count:views.length?Math.max(...views):null,saved_count:item.savedCount,app_saved_count:item.appUserIds.size,web_saved_count:item.webUserIds.size,unknown_saved_count:item.unknownUserIds.size,last_saved_at:item.lastSavedAt,has_place:Boolean(restaurant||inboxItem||item.place)}}).sort((a,b)=>b.saved_count-a.saved_count||String(b.last_saved_at||"").localeCompare(String(a.last_saved_at||"")));
+        const places=new Map<string,any>();for(const reel of memberSaves){const key=reel.place_key||`unlinked:${shortcode(reel.url)}`;let place=places.get(key);if(!place){place={place_id:reel.place_id,restaurant_name:reel.restaurant_name,reel_codes:new Set<string>(),user_ids:new Set<string>(),last_saved_at:reel.last_saved_at};places.set(key,place)}place.reel_codes.add(shortcode(reel.url));for(const id of groups.get(shortcode(reel.url))?.userIds||[])place.user_ids.add(id);if(reel.last_saved_at&&(!place.last_saved_at||reel.last_saved_at>place.last_saved_at))place.last_saved_at=reel.last_saved_at;}
+        const memberPlaces=[...places.values()].map(place=>({place_id:place.place_id,restaurant_name:place.restaurant_name,reel_count:place.reel_codes.size,saved_count:place.user_ids.size,last_saved_at:place.last_saved_at})).sort((a,b)=>b.saved_count-a.saved_count||a.restaurant_name.localeCompare(b.restaurant_name,"ko"));
+        return json({ok:true,member_saves:memberSaves,member_places:memberPlaces,total:memberSaves.length,place_total:memberPlaces.length,save_rows:allRows.length});
       }
       const memberVisits=params.get("member_visits");
       if(memberVisits!==null){
@@ -192,16 +205,17 @@ Deno.serve(async(req:Request)=>{
       }
       const retentionCutoff=new Date(Date.now()-30*24*60*60*1000).toISOString();
       await admin.from("rights_requests").delete().not("resolved_at","is",null).lt("resolved_at",retentionCutoff);
-      const [{data:inbox,error:inboxError},{data:restaurants,error:restaurantError},{data:requests,error:requestError},{data:drafts,error:draftError}]=await Promise.all([
+      const [{data:inbox,error:inboxError},{data:restaurants,error:restaurantError},{data:requests,error:requestError},{data:drafts,error:draftError},{data:inquiries,error:inquiryError}]=await Promise.all([
         admin.from("instagram_inbox").select("id,source_url,creator_handle,status,submitted_name,restaurant_name,address,latitude,longitude,analysis_status,analysis_error,source_fetch_note,analysis,place_provider,place_id,place_url,source_mode,created_at,updated_at").order("created_at",{ascending:false}).limit(500),
         admin.from("restaurants").select("id,inbox_id,name,address,region,category,latitude,longitude,instagram_url,creator_handle,status,editor_note,source_status,place_provider,place_id,place_url,image_url,image_path,image_rights_status,image_rights_source,image_rights_note,image_rights_confirmed_at,menu_names,menu_source_url,reel_click_count,route_click_count,created_at,updated_at").order("created_at",{ascending:false}).limit(500),
         admin.from("rights_requests").select("id,request_type,requester_role,restaurant_name,source_url,requester_name,requester_email,message,status,created_at,resolved_at").order("created_at",{ascending:false}).limit(300),
-        admin.from("admin_restaurant_drafts").select("id,restaurant_id,inbox_id,payload,created_at,updated_at").eq("admin_email",email).order("updated_at",{ascending:false}).limit(300)
+        admin.from("admin_restaurant_drafts").select("id,restaurant_id,inbox_id,payload,created_at,updated_at").eq("admin_email",email).order("updated_at",{ascending:false}).limit(300),
+        admin.from("one_to_one_inquiries").select("id,category,email,message,user_id,status,admin_reply,replied_at,created_at").order("created_at",{ascending:false}).limit(500)
       ]);
       const {data:analytics,error:analyticsError}=await admin.rpc("get_admin_engagement_analytics");
-      if(inboxError||restaurantError||requestError||draftError||analyticsError)throw inboxError||restaurantError||requestError||draftError||analyticsError;
+      if(inboxError||restaurantError||requestError||draftError||inquiryError||analyticsError)throw inboxError||restaurantError||requestError||draftError||inquiryError||analyticsError;
       const [safeRestaurants,safeDrafts]=await Promise.all([signRestaurantImages(admin,restaurants||[]),signDraftImages(admin,drafts||[])]);
-      return json({ok:true,user:{email},kakao_configured:Boolean(Deno.env.get("KAKAO_REST_API_KEY")),inbox:inbox||[],restaurants:safeRestaurants,requests:requests||[],drafts:safeDrafts,analytics:analytics||{}});
+      return json({ok:true,user:{email},kakao_configured:Boolean(Deno.env.get("KAKAO_REST_API_KEY")),inbox:inbox||[],restaurants:safeRestaurants,requests:requests||[],inquiries:inquiries||[],drafts:safeDrafts,analytics:analytics||{}});
     }
 
     const body=await req.json(),action=text(body?.action,80);
@@ -356,6 +370,13 @@ Deno.serve(async(req:Request)=>{
       if(!id)return json({ok:false,error:"id required"},400);
       const {data,error}=await admin.from("rights_requests").update({status,resolved_at:new Date().toISOString()}).eq("id",id).select().single();if(error)throw error;
       return json({ok:true,request:data});
+    }
+    if(action==="reply_inquiry"){
+      const id=Number(body?.id),reply=text(body?.reply,5000);
+      if(!Number.isSafeInteger(id)||id<1||reply.length<1)return json({ok:false,error:"문의와 답변 내용을 확인해주세요."},400);
+      const {data,error}=await admin.from("one_to_one_inquiries").update({admin_reply:reply,status:"answered",replied_at:new Date().toISOString()}).eq("id",id).select("id,status,admin_reply,replied_at").single();
+      if(error)throw error;
+      return json({ok:true,inquiry:data});
     }
     return json({ok:false,error:"Unknown action"},400);
   }catch(error){return json({ok:false,error:error instanceof Error?error.message:String(error)},500)}
