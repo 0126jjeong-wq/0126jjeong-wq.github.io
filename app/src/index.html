@@ -1,4 +1,4 @@
-Warning: truncated output (original token count: 30446)
+Warning: truncated output (original token count: 30450)
 Total output lines: 954
 
 <!doctype html>
@@ -258,7 +258,7 @@ Total output lines: 954
           <form id="oneToOneInquiryForm" class="profile-form">
             <label>문의 카테고리<select id="inquiryCategory" required><option value="system">시스템</option><option value="copyright">저작권</option><option value="account">아이디</option><option value="other">기타</option></select></label>
             <label>이메일<input id="inquiryEmail" type="email" maxlength="254" autocomplete="email" placeholder="답변 받을 이메일" required></label>
-            <label>문의 내용<textarea id="inquiryMessage" minlength="1" maxlength="5000" required placeholder="문의 내용을 적어주세요"></textarea></label>
+            <label>문의 내용<textarea id="inquiryMessage" minlength="5" maxlength="5000" required placeholder="문의 내용을 5글자 이상 적어주세요"></textarea></label>
             <button type="submit" class="profile-save">문의 접수하기</button><p id="inquiryStatus" role="status"></p>
           </form>
         </section>
@@ -438,7 +438,7 @@ Total output lines: 954
     }
     function initKakaoMap(){
       if(mapReady)return;
-      map=new k…446 tokens truncated… class="tag">관련 릴스 ${x.reels.length}개${esc(distance)}</span>${reelBadge(x)}<span class="tag route-proof">최근 7일 길찾기 약 ${Number(x.route_clicks_7d||0).toLocaleString("ko-KR")}회</span></div>${menuLine(x)}<div class="sheet-actions"><a class="route" href="${kakaoRouteUrl(x)}" target="_blank" rel="noopener" data-track-route="${esc(x.id)}">길찾기 ↗</a>${firstReel?`<a class="reel" href="${esc(firstReel.url)}" data-track-reel="${esc(firstReel.id)}">관련 릴스 보기</a>`:`<a class="reel" href="https://map.kakao.com/link/map/${encodeURIComponent(x.name)},${Number(x.latitude)},${Number(x.longitude)}" target="_blank" rel="noopener">지도에서 보기</a>`}</div>`;
+…450 tokens truncated… class="tag">관련 릴스 ${x.reels.length}개${esc(distance)}</span>${reelBadge(x)}<span class="tag route-proof">최근 7일 길찾기 약 ${Number(x.route_clicks_7d||0).toLocaleString("ko-KR")}회</span></div>${menuLine(x)}<div class="sheet-actions"><a class="route" href="${kakaoRouteUrl(x)}" target="_blank" rel="noopener" data-track-route="${esc(x.id)}">길찾기 ↗</a>${firstReel?`<a class="reel" href="${esc(firstReel.url)}" data-track-reel="${esc(firstReel.id)}">관련 릴스 보기</a>`:`<a class="reel" href="https://map.kakao.com/link/map/${encodeURIComponent(x.name)},${Number(x.latitude)},${Number(x.longitude)}" target="_blank" rel="noopener">지도에서 보기</a>`}</div>`;
       $("placeSheet").classList.remove("hidden");
     }
     function focusOnLocation(){if(!mapReady||!userLocation)return;map.moveTo(new kakao.maps.LatLng(userLocation.lat,userLocation.lng),5)}
