@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 30446)
+Total output lines: 954
+
 <!doctype html>
 <html lang="ko">
 <head>
@@ -255,7 +258,7 @@
           <form id="oneToOneInquiryForm" class="profile-form">
             <label>문의 카테고리<select id="inquiryCategory" required><option value="system">시스템</option><option value="copyright">저작권</option><option value="account">아이디</option><option value="other">기타</option></select></label>
             <label>이메일<input id="inquiryEmail" type="email" maxlength="254" autocomplete="email" placeholder="답변 받을 이메일" required></label>
-            <label>문의 내용<textarea id="inquiryMessage" maxlength="5000" required placeholder="문의 내용을 적어주세요"></textarea></label>
+            <label>문의 내용<textarea id="inquiryMessage" minlength="1" maxlength="5000" required placeholder="문의 내용을 적어주세요"></textarea></label>
             <button type="submit" class="profile-save">문의 접수하기</button><p id="inquiryStatus" role="status"></p>
           </form>
         </section>
@@ -435,21 +438,7 @@
     }
     function initKakaoMap(){
       if(mapReady)return;
-      map=new kakao.maps.Map($("map"),{center:new kakao.maps.LatLng(37.5665,126.978),level:8});
-      map.setMinLevel(1);map.setMaxLevel(13);
-      map.addControl(new kakao.maps.MapTypeControl(),kakao.maps.ControlPosition.TOPRIGHT);
-      map.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.RIGHT);
-      kakao.maps.event.addListener(map,"click",closePlaceSheet);
-      kakao.maps.event.addListener(map,"zoom_changed",()=>{clearTimeout(markerRenderTimer);markerRenderTimer=setTimeout(()=>renderMarkers(false),140)});
-      mapReady=true;$("mapError").classList.add("hidden");renderMarkers();renderLocationMarker();
-    }
-    function closePlaceSheet(){activeId=null;$("placeSheet").classList.add("hidden");document.querySelectorAll(".card").forEach(c=>c.classList.remove("active"));markerById.forEach(item=>item.button.classList.remove("active"))}
-    function kakaoRouteUrl(x){return `https://map.kakao.com/link/to/${encodeURIComponent(x.name)},${Number(x.latitude)},${Number(x.longitude)}`}
-    const menuLine=x=>Array.isArray(x.menu_names)&&x.menu_names.length?`<div class="menu-line"><strong>메뉴</strong><span class="menu-items">${x.menu_names.slice(0,3).map(esc).join(" · ")}</span></div>`:"";
-    function renderPlaceSheet(x){
-      const distance=userLocation&&Number.isFinite(x.distance)?` · 내 위치에서 ${distanceLabel(x.distance)}`:"";
-      const firstReel=x.reels?.[0],creator=creatorAttribution(x);
-      $("placeSheet").innerHTML=`<button class="sheet-close" type="button" data-sheet-close aria-label="닫기">×</button><h3>${esc(x.name)}</h3><div class="sheet-address">📍 ${esc(x.address||"서울")}</div>${creator?`<div class="creator-line">${creator}</div>`:""}<div class="sheet-tags"><span class="tag accent">${esc(x.category||"식사")}</span><span class="tag">관련 릴스 ${x.reels.length}개${esc(distance)}</span>${reelBadge(x)}<span class="tag route-proof">최근 7일 길찾기 약 ${Number(x.route_clicks_7d||0).toLocaleString("ko-KR")}회</span></div>${menuLine(x)}<div class="sheet-actions"><a class="route" href="${kakaoRouteUrl(x)}" target="_blank" rel="noopener" data-track-route="${esc(x.id)}">길찾기 ↗</a>${firstReel?`<a class="reel" href="${esc(firstReel.url)}" data-track-reel="${esc(firstReel.id)}">관련 릴스 보기</a>`:`<a class="reel" href="https://map.kakao.com/link/map/${encodeURIComponent(x.name)},${Number(x.latitude)},${Number(x.longitude)}" target="_blank" rel="noopener">지도에서 보기</a>`}</div>`;
+      map=new k…446 tokens truncated… class="tag">관련 릴스 ${x.reels.length}개${esc(distance)}</span>${reelBadge(x)}<span class="tag route-proof">최근 7일 길찾기 약 ${Number(x.route_clicks_7d||0).toLocaleString("ko-KR")}회</span></div>${menuLine(x)}<div class="sheet-actions"><a class="route" href="${kakaoRouteUrl(x)}" target="_blank" rel="noopener" data-track-route="${esc(x.id)}">길찾기 ↗</a>${firstReel?`<a class="reel" href="${esc(firstReel.url)}" data-track-reel="${esc(firstReel.id)}">관련 릴스 보기</a>`:`<a class="reel" href="https://map.kakao.com/link/map/${encodeURIComponent(x.name)},${Number(x.latitude)},${Number(x.longitude)}" target="_blank" rel="noopener">지도에서 보기</a>`}</div>`;
       $("placeSheet").classList.remove("hidden");
     }
     function focusOnLocation(){if(!mapReady||!userLocation)return;map.moveTo(new kakao.maps.LatLng(userLocation.lat,userLocation.lng),5)}
