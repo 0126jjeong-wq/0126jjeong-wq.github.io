@@ -1,5 +1,5 @@
-Warning: truncated output (original token count: 30446)
-Total output lines: 954
+Warning: truncated output (original token count: 31482)
+Total output lines: 960
 
 <!doctype html>
 <html lang="ko">
@@ -258,10 +258,11 @@ Total output lines: 954
           <form id="oneToOneInquiryForm" class="profile-form">
             <label>문의 카테고리<select id="inquiryCategory" required><option value="system">시스템</option><option value="copyright">저작권</option><option value="account">아이디</option><option value="other">기타</option></select></label>
             <label>이메일<input id="inquiryEmail" type="email" maxlength="254" autocomplete="email" placeholder="답변 받을 이메일" required></label>
-            <label>문의 내용<textarea id="inquiryMessage" minlength="1" maxlength="5000" required placeholder="문의 내용을 적어주세요"></textarea></label>
+            <label>문의 내용<textarea id="inquiryMessage" minlength="5" maxlength="5000" required placeholder="문의 내용을 5글자 이상 적어주세요"></textarea></label>
             <button type="submit" class="profile-save">문의 접수하기</button><p id="inquiryStatus" role="status"></p>
           </form>
         </section>
+        <section class="registration-panel inquiry-panel" id="inquiryMailbox"><h3>내 문의함</h3><p>관리자 답변을 앱에서 확인할 수 있어요. 비회원은 접수 후 받은 확인번호와 확인키를 입력해 주세요.</p><button type="button" class="chip" id="refreshInquiryInbox">새로고침</button><input id="inquiryTicketId" inputmode="numeric" placeholder="비회원 문의번호"><input id="inquiryTicketSecret" placeholder="비회원 확인키"><button type="button" class="chip" id="lookupInquiryTicket">문의 불러오기</button><div id="inquiryMailboxList"></div></section>
       </div>
       <div class="filter-groups" aria-label="맛집 필터">
         <div class="filter-line"><span class="filter-label">카테고리</span><div class="filters" id="categoryFilters"></div></div>
@@ -421,47 +422,7 @@ Total output lines: 954
     function trackEngagement(restaurantId,eventType){
       if(String(restaurantId||"").startsWith("private-"))return;
       if(!["visit","restaurant","reel","route"].includes(eventType)||eventType!=="visit"&&!restaurantId)return;
-      const send=async()=>{const headers={"content-type":"application/json"};if(currentProfile?.visit_tracking_consent===true){const{data}=await authClient.auth.getSession();if(data.session?.access_token)headers.authorization="Bearer "+data.session.access_token}await fetch(TRACK_API,{method:"POST",headers,body:JSON.stringify({restaurant_id:restaurantId?String(restaurantId):null,event_type:eventType,visitor_id:visitorId}),keepalive:true})};send().catch(()=>{});
-    }
-    function showMapError(){mapReady=false;$("mapError").classList.remove("hidden")}
-    window.addEventListener("reelsmap:kakao-tiles-error",showMapError);
-    async function loadKakaoMap(){
-      try {
-        if(location.protocol==="capacitor:" && window.prepareKakaoMap) {
-          kakao.maps=await prepareKakaoMap($("map"));
-        }
-        initKakaoMap();
-      } catch(error) {
-        console.error(error);
-        showMapError();
-      }
-    }
-    function initKakaoMap(){
-      if(mapReady)return;
-      map=new k…446 tokens truncated… class="tag">관련 릴스 ${x.reels.length}개${esc(distance)}</span>${reelBadge(x)}<span class="tag route-proof">최근 7일 길찾기 약 ${Number(x.route_clicks_7d||0).toLocaleString("ko-KR")}회</span></div>${menuLine(x)}<div class="sheet-actions"><a class="route" href="${kakaoRouteUrl(x)}" target="_blank" rel="noopener" data-track-route="${esc(x.id)}">길찾기 ↗</a>${firstReel?`<a class="reel" href="${esc(firstReel.url)}" data-track-reel="${esc(firstReel.id)}">관련 릴스 보기</a>`:`<a class="reel" href="https://map.kakao.com/link/map/${encodeURIComponent(x.name)},${Number(x.latitude)},${Number(x.longitude)}" target="_blank" rel="noopener">지도에서 보기</a>`}</div>`;
-      $("placeSheet").classList.remove("hidden");
-    }
-    function focusOnLocation(){if(!mapReady||!userLocation)return;map.moveTo(new kakao.maps.LatLng(userLocation.lat,userLocation.lng),5)}
-    function fitMapToMarkers(){
-      if(!mapReady||!$("mapWrap").offsetWidth)return;
-      const valid=mapFiltered.map(x=>({x,lat:Number(x.latitude),lng:Number(x.longitude)})).filter(item=>Number.isFinite(item.lat)&&Number.isFinite(item.lng));
-      if(!valid.length){map.setCenter(new kakao.maps.LatLng(37.5665,126.978));map.setLevel(8);return}
-      if(valid.length===1){map.setCenter(new kakao.maps.LatLng(valid[0].lat,valid[0].lng));map.setLevel(4);return}
-      const bounds=new kakao.maps.LatLngBounds();valid.forEach(item=>bounds.extend(new kakao.maps.LatLng(item.lat,item.lng)));map.setBounds(bounds,50,42,70,42);
-    }
-    function applyFilters(resetPage=false){
-      if(resetPage)currentPage=1;
-      const q=$("searchInput").value.trim().toLowerCase();
-      filtered=(activeView==="saved"?personalRestaurants():restaurants).filter(x=>matchesReelFilter(x)&&(activeCategory==="전체"||x.category===activeCategory||(!x.category&&activeCategory==="식사"))&&(!q||[x.name,x.address,x.region,x.category,...(x.menu_names||[])].join(" ").toLowerCase().includes(q))).sort((a,b)=>activeSort==="nearby"?(Number.isFinite(a.distance)?a.distance:Infinity)-(Number.isFinite(b.distance)?b.distance:Infinity)||b.reels.length-a.reels.length:activeSort==="route"?Number(b.route_clicks_7d||0)-Number(a.route_clicks_7d||0)||new Date(b.created_at||0)-new Date(a.created_at||0):new Date(b.created_at||0)-new Date(a.created_at||0));
-      mapFiltered=(ownMap?personalRestaurants():restaurants).filter(x=>matchesReelFilter(x)&&(mapCategory==="전체"||x.category===mapCategory||(!x.category&&mapCategory==="식사"))&&(!q||[x.name,x.address,x.region,x.category,...(x.menu_names||[])].join(" ").toLowerCase().includes(q)));
-      currentPage=Math.min(currentPage,Math.max(1,Math.ceil(filtered.length/PAGE_SIZE)));render();renderRecommendations();
-    }
-    function renderPagination(totalPages){
-      const pagination=$("pagination");
-      if(totalPages<=1||activeView==="map"||activeView==="register"){pagination.innerHTML="";pagination.classList.add("hidden");return}
-      const start=Math.max(1,Math.min(currentPage-2,totalPages-4)),end=Math.min(totalPages,start+4);
-      const numbers=Array.from({length:end-start+1},(_,i)=>start+i);
-      pagination.innerHTML=`<button class="page-btn" data-page="${currentPage-1}" ${currentPage===1?"disabled":""}>이전</button>${numbers.map(page=>`<button class="page-btn ${page===currentPage?"on":""}" data-page="${page}" ${page===currentPage?'aria-current="page"':""}>${page}</button>`).join("")}<button class="page-btn" data-page="${currentPage+1}" ${currentPage===totalPages?"disabled":""}>다음</button>`;
+      const send=async()=>{const headers={"content-type":"application/json"};if(currentProfile?.visit_tracking_consent===true){const{data}=await authClient.auth.getSession();if(data.session?.access_token)headers.authorization="Bearer "+data.session.access_token}await fetch(TRACK_API,{method:"POST",headers,body:JSON.stringify({restaurant_id:restaurantId?String(restaurantId…1482 tokens truncated…음</button>`;
       pagination.classList.remove("hidden");
     }
     function render(){
@@ -920,7 +881,12 @@ Total output lines: 954
     $("openLogin").addEventListener("click",async()=>{const{data}=await authClient.auth.getSession();if(data.session){const{error}=await authClient.auth.signOut();if(error)toast("로그아웃하지 못했어요");else toast("로그아웃했어요");return}$("authMessage").textContent="";$("loginDialog").showModal()});
     $("accountNickname").addEventListener("click",()=>{if(currentProfile)openProfileEditor(currentProfile)});
     $("googleLogin").addEventListener("click",()=>startSocialLogin("google"));$("kakaoLogin").addEventListener("click",()=>startSocialLogin("kakao"));$("closeLogin").addEventListener("click",()=>$("loginDialog").close());
-    $("oneToOneInquiryForm").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button[type=submit]"),status=$("inquiryStatus");button.disabled=true;status.textContent="접수 중…";try{const headers={"content-type":"application/json"};const {data:{session}}=await authClient.auth.getSession();if(session?.access_token)headers.authorization="Bearer "+session.access_token;const response=await fetch(INQUIRY_API,{method:"POST",headers,body:JSON.stringify({category:$("inquiryCategory").value,email:$("inquiryEmail").value,message:$("inquiryMessage").value,website:""})});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"문의 접수 실패");status.textContent="문의가 접수됐어요.";$("inquiryMessage").value=""}catch(error){status.textContent=error.message||"문의 접수에 실패했어요."}finally{button.disabled=false}});
+    async function inquiryRequest(payload,session){const response=await fetch(INQUIRY_API,{method:"POST",headers:{"content-type":"application/json",...(session?.access_token?{authorization:"Bearer "+session.access_token}:{})},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"문의함을 불러오지 못했어요.");return result}
+    const inquiryEscape=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    function renderInquiryInbox(items){const root=$("inquiryMailboxList");if(!items.length){root.textContent="표시할 문의가 없습니다.";return}root.innerHTML=items.map(x=>{const messages=x.messages?.length?x.messages:[{sender:"user",message:x.message,created_at:x.created_at},...(x.admin_reply?[{sender:"admin",message:x.admin_reply,created_at:x.replied_at}]:[])];return '<article class="card" style="margin-top:12px"><b>'+inquiryEscape(({system:"시스템",copyright:"저작권",account:"아이디",other:"기타"}[x.category]||x.category))+' · '+(x.status==="answered"?"답변 도착":"접수됨")+'</b>'+messages.map(m=>'<p><b>'+(m.sender==="admin"?"관리자":"나")+'</b><br>'+inquiryEscape(m.message)+'</p>').join("")+'<textarea data-user-inquiry-reply="'+Number(x.id)+'" maxlength="5000" placeholder="추가 문의 또는 답장"></textarea><button type="button" class="chip" data-user-inquiry-send="'+Number(x.id)+'">답장 보내기</button></article>'}).join("")}
+    async function loadInquiryInbox(){const root=$("inquiryMailboxList");root.textContent="문의함을 불러오는 중…";try{const{data:{session}}=await authClient.auth.getSession();if(session?.user){const result=await inquiryRequest({action:"list"},session);renderInquiryInbox(result.inquiries||[])}else{const tickets=JSON.parse(localStorage.getItem("reelsmap-inquiry-tickets")||"[]"),items=[];for(const ticket of tickets){try{const result=await inquiryRequest({action:"list",id:ticket.id,secret:ticket.secret});items.push(...(result.inquiries||[]))}catch{}}renderInquiryInbox(items)}}catch(error){root.textContent=error.message}}
+    $("oneToOneInquiryForm").addEventListener("submit",async e=>{e.preventDefault();const button=e.currentTarget.querySelector("button[type=submit]"),status=$("inquiryStatus");button.disabled=true;status.textContent="접수 중…";try{const{data:{session}}=await authClient.auth.getSession();const result=await inquiryRequest({action:"submit",category:$("inquiryCategory").value,email:$("inquiryEmail").value,message:$("inquiryMessage").value,website:""},session);if(result.secret){const tickets=JSON.parse(localStorage.getItem("reelsmap-inquiry-tickets")||"[]");tickets.push({id:result.id,secret:result.secret});localStorage.setItem("reelsmap-inquiry-tickets",JSON.stringify(tickets));$("inquiryTicketId").value=result.id;$("inquiryTicketSecret").value=result.secret;status.textContent="접수 완료. 비회원 확인번호와 확인키를 저장해 주세요."}else status.textContent="접수 완료. 내 문의함에서 답변을 확인하세요.";$("inquiryMessage").value="";await loadInquiryInbox()}catch(error){status.textContent=error.message||"문의 접수에 실패했어요."}finally{button.disabled=false}});
+    $("refreshInquiryInbox").addEventListener("click",loadInquiryInbox);$("lookupInquiryTicket").addEventListener("click",async()=>{try{const result=await inquiryRequest({action:"list",id:Number($("inquiryTicketId").value),secret:$("inquiryTicketSecret").value});renderInquiryInbox(result.inquiries||[])}catch(error){$("inquiryMailboxList").textContent=error.message}});$("inquiryMailboxList").addEventListener("click",async event=>{const button=event.target.closest("[data-user-inquiry-send]");if(!button)return;const id=Number(button.dataset.userInquirySend),message=document.querySelector(`[data-user-inquiry-reply="${id}"]`).value.trim();if(!message){toast("답장 내용을 입력해 주세요.");return}button.disabled=true;try{const{data:{session}}=await authClient.auth.getSession(),tickets=JSON.parse(localStorage.getItem("reelsmap-inquiry-tickets")||"[]"),ticket=tickets.find(x=>Number(x.id)===id);await inquiryRequest({action:"reply",id,message,...(ticket?{secret:ticket.secret}:{})},session);await loadInquiryInbox();toast("답장을 보냈어요.")}catch(error){toast(error.message||"답장을 보내지 못했어요.");button.disabled=false}});
     $("openInquiryForm").addEventListener("click",()=>{$("oneToOneInquiry").scrollIntoView({behavior:reducedMotion.matches?"auto":"smooth",block:"start"});setTimeout(()=>$("inquiryCategory").focus({preventScroll:true}),reducedMotion.matches?0:350)});
     $("openDeleteAccount").addEventListener("click",()=>{if(!memberSession?.user){toast("먼저 로그인해 주세요");return}$("deleteAccountConfirm").showModal()});$("cancelDeleteAccount").addEventListener("click",()=>$("deleteAccountConfirm").close());$("confirmDeleteAccount").addEventListener("click",()=>{$("deleteAccountTyping").classList.remove("hidden");$("deleteAccountPhrase").focus()});$("deleteAccountPhrase").addEventListener("input",()=>{$("executeDeleteAccount").disabled=$("deleteAccountPhrase").value.trim()!=="탈퇴하겠습니다."});$("executeDeleteAccount").addEventListener("click",async()=>{const button=$("executeDeleteAccount");button.disabled=true;$("deleteAccountStatus").textContent="탈퇴 처리 중…";try{const {data:{session}}=await authClient.auth.getSession();if(!session)throw new Error("로그인이 필요합니다.");const response=await fetch(DELETE_ACCOUNT_API,{method:"POST",headers:{authorization:"Bearer "+session.access_token,apikey:"sb_publishable_988pI6RSLYvNDIUEZ1sc3w_ZLlwcRh_"}});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"탈퇴 실패");$("deleteAccountStatus").textContent="탈퇴처리되었습니다. 30일 안에 같은 계정으로 로그인하면 복구할 수 있어요.";await authClient.auth.signOut();setTimeout(()=>location.reload(),1800)}catch(error){$("deleteAccountStatus").textContent=error.message||"탈퇴 처리에 실패했어요.";button.disabled=false}});
     $("restoreAccountYes").addEventListener("click",async()=>{const button=$("restoreAccountYes");button.disabled=true;$("restoreAccountStatus").textContent="계정을 복구하는 중…";try{const{data:{session}}=await authClient.auth.getSession();if(!session||session.user.id!==pendingDeletionUserId)throw new Error("로그인 상태를 확인할 수 없어요. 다시 로그인해 주세요.");const response=await fetch(RESTORE_ACCOUNT_API,{method:"POST",headers:{authorization:"Bearer "+session.access_token,apikey:"sb_publishable_988pI6RSLYvNDIUEZ1sc3w_ZLlwcRh_"}});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"계정을 복구하지 못했어요.");$("restoreAccountDialog").close();pendingDeletionUserId=null;profileLoadUser=null;await syncMemberProfile(session);toast("계정과 저장 릴스를 복구했어요") }catch(error){$("restoreAccountStatus").textContent=error.message||"계정을 복구하지 못했어요."}finally{button.disabled=false}});
