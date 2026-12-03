@@ -16,10 +16,21 @@ Deno.serve(async(req:Request)=>{
   // translate the secret API key into its internal service-role JWT.
   const supabase=createClient(projectUrl,secretKey,{
     global:{fetch:async(input,init={})=>{
-      const request=input instanceof Request?input:new Request(input,init);
-      const headers=new Headers(request.headers);
+      const baseRequest=input instanceof Request?input.clone():new Request(input,init);
+      const headers=new Headers(baseRequest.headers);
       if(headers.get("authorization")===`Bearer ${secretKey}`)headers.delete("authorization");
-      return fetch(new Request(request,{headers}));
+      const request=new Request(baseRequest,{headers});
+      // PostgREST can briefly reject the service key when a regional clock is
+      // ahead of the JWT issuer. Retry that transient response before failing
+      // the initial app load; every attempt uses a fresh Request body.
+      for(let attempt=0;attempt<3;attempt++){
+        const response=await fetch(request.clone());
+        if(response.ok||attempt===2||![401,403,500,502,503,504].includes(response.status))return response;
+        const body=await response.clone().text().catch(()=>"");
+        if(!/PGRST303|JWT issued in the future/i.test(body))return response;
+        await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));
+      }
+      return fetch(request.clone());
     }}
   });
   const [{data,error},{data:routeRows,error:routeError}]=await Promise.all([
