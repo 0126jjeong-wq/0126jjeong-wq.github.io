@@ -159,7 +159,7 @@
       .app-launch-brand { animation: none; }
     }
     .inquiry-jump{width:100%;margin-top:12px}
-  </style>
+  .save-guide{display:none;background:#fff;border:1px solid #e5e2df;border-radius:16px;padding:14px;margin:12px 0 0;color:#191a1c}body[data-view="saved"] .save-guide{display:block}.save-guide summary{cursor:pointer;font-size:15px;font-weight:800}.save-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.save-steps>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}.save-steps b{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#fff0e9;color:#ed583a;font-size:23px}.save-steps strong{font-size:12px}.save-steps small{font-size:11px;color:#666;line-height:1.4}.save-guide p{font-size:12px;color:#666;margin:12px 0 0}</style>
 </head>
 <body data-view="map">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -226,6 +226,7 @@
   </header>
   <main class="layout">
     <section class="feed" id="feed">
+      <details class="save-guide" open><summary>릴스 저장하는 방법</summary><div class="save-steps"><div><b>➤</b><strong>1. 공유하기</strong><small>릴스의 종이비행기 버튼</small></div><div><b>•••</b><strong>2. 더 보기</strong><small>공유 메뉴에서 더 보기</small></div><div><b>📍</b><strong>3. 릴스맵 선택</strong><small>릴스맵 또는 릴스맛집지도</small></div></div><p>공유한 릴스는 내 보관함에서 확인할 수 있어요.</p></details>
       <div class="library-tools"><button type="button" class="chip" id="manageSharedBtn">공유받은 릴스 관리</button></div>
       <div class="intro main-intro">
         <div class="eyebrow">REELS FOOD MAP · SEOUL</div>
